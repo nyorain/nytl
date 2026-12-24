@@ -19,12 +19,10 @@ namespace nytl {
 /// Holds x,y members that are more convenient to access.
 /// Compatible with the default class definition.
 template<typename T>
-class Vec<2, T> {
-public:
+struct Vec<2, T> {
 	T x;
 	T y;
 
-public:
 	static constexpr size_t size() { return 2; }
 
 	// constexpr Vec() = default;
@@ -73,6 +71,57 @@ public:
 		for(auto i = 0u; i < std::min(size(), OD); ++i)
 			ret[i] = (*this)[i];
 		return ret;
+	}
+
+	RefVec<2, T> xy() { return {x, y}; }
+	RefVec<2, T> yx() { return {y, x}; }
+
+	RefVec<2, const T> xy() const { return {x, y}; }
+	RefVec<2, const T> yx() const { return {y, x}; }
+};
+
+// RefVec specialization
+template<typename T>
+struct Vec<2, T&> {
+	T& x;
+	T& y;
+
+	static constexpr size_t size() { return 2; }
+
+	constexpr Vec(T& x_, T& y_) : x(x_), y(y_) {}
+	constexpr Vec(const Vec& o) = default;
+	constexpr auto& operator=(const Vec<2, T&>& o) {
+		Vec<2, T> c = o;
+		x = std::move(c.x);
+		y = std::move(c.y);
+		return *this;
+	}
+
+	template<typename O>
+	constexpr auto& operator=(const Vec<2, O>& o) {
+		x = o.x;
+		y = o.y;
+		return *this;
+	}
+
+	constexpr operator Vec<2, std::remove_reference_t<T>>() const {
+		return {x, y};
+	}
+
+	constexpr T& operator[](size_t i) {
+		switch(i) {
+			case 0: return x;
+			case 1: return y;
+			default: throw std::out_of_range("Vec2[]");
+		}
+	}
+
+	constexpr const T& operator[](size_t i) const {
+		switch(i) {
+			case 0: return x;
+			case 1: return y;
+			default: throw std::out_of_range("Vec2[]");
+		}
 	}
 };
 

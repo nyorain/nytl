@@ -181,7 +181,7 @@ SquareMat<D, P> rotateMat(const Vec3<P>& r, P angle) {
 //    So in cases where you don't want roll, lookAt is the
 //    better choice.
 // NOTE: basically the same as rotateMat, with the rotation axis
-// being `normalized(cross(from, to))` and angle being `acos(dot(from, to))`.
+// being `normalize(cross(from, to))` and angle being `acos(dot(from, to))`.
 // But this implementation is cleaner and faster.
 template<size_t D = 4, typename P> [[nodiscard]]
 SquareMat<D, P> orientMat(Vec3<P> from, Vec3<P> to) {
@@ -464,9 +464,9 @@ SquareMat<D, P> lookAt(const Quaternion& rot, Vec3<P> pos) {
 
 	// reference implementation, same result but slower
 	// auto ret = Mat4f {};
-	// auto x = normalized(apply(rot, Vec3f {1.f, 0.f, 0.f}));
-	// auto y = normalized(apply(rot, Vec3f {0.f, 1.f, 0.f}));
-	// auto z = normalized(apply(rot, Vec3f {0.f, 0.f, 1.f}));
+	// auto x = normalize(apply(rot, Vec3f {1.f, 0.f, 0.f}));
+	// auto y = normalize(apply(rot, Vec3f {0.f, 1.f, 0.f}));
+	// auto z = normalize(apply(rot, Vec3f {0.f, 0.f, 1.f}));
 	// ret[0] = Vec4f(x);
 	// ret[1] = Vec4f(y);
 	// ret[2] = Vec4f(z);
@@ -500,7 +500,7 @@ SquareMat<D, P> lookAt(const Quaternion& rot, Vec3<P> pos) {
 template<typename P> [[nodiscard]]
 SquareMat<4, P> lookAt(const Vec3<P>& pos,
 		const Vec3<P>& z, const Vec3<P>& up) {
-	const auto x = normalized(cross(up, z));
+	const auto x = normalize(cross(up, z));
 	const auto y = cross(z, x); // automatically normalized
 
 	auto ret = identity<4, P>();
@@ -522,7 +522,7 @@ template<size_t D, typename P> [[nodiscard]]
 SquareMat<D, P> lookAt(const Vec3<P>& z, const Vec3<P>& up) {
 	static_assert(D >= 3);
 
-	const auto x = normalized(cross(up, z));
+	const auto x = normalize(cross(up, z));
 	const auto y = cross(z, x); // automatically normalized
 
 	auto ret = identity<D, P>();

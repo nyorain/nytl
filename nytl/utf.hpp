@@ -15,6 +15,7 @@
 #include <locale> // std::wstring_convert
 #include <codecvt> // std::codecvt_utf8
 #include <stdexcept> // std::out_of_range
+#include <cstdint>
 
 // all operations assume correct utf8 string and don't perform any sanity checks.
 // for implementation details see https://en.wikipedia.org/wiki/UTF-8

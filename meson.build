@@ -3,7 +3,7 @@ project('nytl', 'cpp',
 	version: '0.6.0',
 	meson_version: '>=0.43',
 	default_options: [
-	  'cpp_std=c++17',
+	  'cpp_std=c++20',
 	  'warning_level=3'])
 
 warnings = [
@@ -37,13 +37,10 @@ headers = [
 	'nytl/mat.hpp',
 	'nytl/matOps.hpp',
 	'nytl/math.hpp',
-	'nytl/nonCopyable.hpp',
 	'nytl/rect.hpp',
 	'nytl/rectOps.hpp',
-	'nytl/recursiveCallback.hpp',
 	'nytl/scope.hpp',
 	'nytl/simplex.hpp',
-	'nytl/span.hpp',
 	'nytl/tmpUtil.hpp',
 	'nytl/utf.hpp',
 	'nytl/vec.hpp',
@@ -57,7 +54,6 @@ fwd_headers = [
 	'nytl/fwd/mat.hpp',
 	'nytl/fwd/rect.hpp',
 	'nytl/fwd/simplex.hpp',
-	'nytl/fwd/span.hpp',
 	'nytl/fwd/vec.hpp',
 ]
 

@@ -2,7 +2,7 @@
 // Distributed under the Boost Software License, Version 1.0.
 // See accompanying file LICENSE or copy at http://www.boost.org/LICENSE_1_0.txt
 
-/// \file Defines the Connection and Connectable classes needed e.g. for callbacks.
+/// Defines the Connection and Connectable classes needed e.g. for callbacks.
 
 #pragma once
 
@@ -12,6 +12,7 @@
 #include <iostream> // std::cerr
 #include <exception> // std::exception
 #include <memory> // std::shared_ptr
+#include <cstdint>
 
 namespace nytl {
 
@@ -92,8 +93,7 @@ public:
 	UniqueConnectionT(ConnectionT<C, ID> lhs)
 		: connectable_(lhs.connectable()), id_(lhs.id()) {}
 
-	~UniqueConnectionT()
-	{
+	~UniqueConnectionT() {
 		try {
 			disconnect();
 		} catch(const std::exception& error) {
@@ -102,14 +102,12 @@ public:
 	}
 
 	UniqueConnectionT(UniqueConnectionT&& lhs) noexcept
-		: connectable_(lhs.connectable_), id_(lhs.id_)
-	{
+			: connectable_(lhs.connectable_), id_(lhs.id_) {
 		lhs.id_ = {};
 		lhs.connectable_ = {};
 	}
 
-	UniqueConnectionT& operator=(UniqueConnectionT&& lhs) noexcept
-	{
+	UniqueConnectionT& operator=(UniqueConnectionT&& lhs) noexcept {
 		try {
 			disconnect();
 		} catch(const std::exception& error) {
@@ -124,10 +122,10 @@ public:
 	}
 
 	/// Disconnects the represented connection.
-	void disconnect()
-	{
-		if(connected())
+	void disconnect() {
+		if(connected()) {
 			connectable_->disconnect(id_);
+		}
 		connectable_ = {};
 		id_ = {};
 	}
@@ -147,8 +145,7 @@ public:
 	/// Releases ownership of the associated connection and returns a non-owned
 	/// connection object.
 	/// After the call this object will be empty.
-	ID release()
-	{
+	ID release() {
 		ConnectionT<C, ID> ret{connectable_, id_};
 		id_ = {};
 		connectable_ = {};
@@ -189,18 +186,6 @@ using UniqueConnection = UniqueConnectionT<Connectable, ConnectionID>;
 using TrackedConnectable = ConnectableT<TrackedConnectionID>;
 using TrackedConnection = ConnectionT<TrackedConnectable, TrackedConnectionID>;
 using TrackedUniqueConnection = UniqueConnectionT<TrackedConnectable, TrackedConnectionID>;
-
-// TODO: remove
-/*
-constexpr inline bool operator==(ConnectionID a, ConnectionID b)
-	{ return a.value == b.value; }
-constexpr inline bool operator!=(ConnectionID a, ConnectionID b)
-	{ return a.value != b.value; }
-bool inline operator==(const TrackedConnectionID& a, const TrackedConnectionID& b)
-	{ return a.value == b.value; }
-bool inline operator!=(const TrackedConnectionID& a, const TrackedConnectionID& b)
-	{ return a.value != b.value; }
-*/
 
 } // namespace nytl
 

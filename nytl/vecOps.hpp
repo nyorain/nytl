@@ -2,7 +2,7 @@
 // Distributed under the Boost Software License, Version 1.0.
 // See accompanying file LICENSE or copy at http://www.boost.org/LICENSE_1_0.txt
 
-/// \file Various operations for real vectors.
+/// Various operations for real vectors.
 /// Over the whole files, template types names V or V* must fulfil the
 /// vector concept specified in doc/vec.md
 
@@ -14,12 +14,54 @@
 #include <nytl/vec.hpp>
 #include <nytl/tmpUtil.hpp> // nytl::templatize
 #include <nytl/math.hpp> // nytl::accumulate
+#include <nytl/misc.hpp> // nytl::hash_combine
 
 #include <cmath> // std::acos
 #include <iosfwd> // std::ostream
 #include <algorithm> // std::clamp
 
+#include <format>
+
+template<size_t D, typename T>
+struct std::formatter<nytl::Vec<D, T>> : std::formatter<std::string> {
+    auto format(const nytl::Vec<D, T>& vec, std::format_context& ctx) const {
+		std::format_to(ctx.out(), "(");
+		auto sep = "";
+		for (auto& v : vec) {
+			std::format_to(ctx.out(), "{}{}", sep, v);
+			sep = ", ";
+		}
+		return std::format_to(ctx.out(), ")");
+    }
+};
+
+template<size_t D, typename T>
+struct std::hash<nytl::Vec<D, T>> {
+	std::size_t operator()(const nytl::Vec<D, T>& v) const {
+		std::hash<T> h;
+		auto ret = std::size_t(0);
+		for(auto& val : v) {
+			nytl::hash_combine(ret, h(val));
+		}
+		return ret;
+	}
+};
+
 namespace nytl {
+
+template<size_t D>
+constexpr bool all(const Vec<D, bool>& a) {
+	for(auto i = 0u; i < D; ++i)
+		if (!a[i]) return false;
+	return true;
+}
+
+template<size_t D>
+constexpr bool any(const Vec<D, bool>& a) {
+	for(auto i = 0u; i < D; ++i)
+		if (a[i]) return true;
+	return false;
+}
 
 /// Sums up all values of the given vector using the + operator.
 template<size_t D, typename T>
@@ -91,19 +133,9 @@ constexpr auto angleNormed(const Vec<D, T1>& a, const Vec<D, T2>& b) {
 /// Returns a normalization of the given vector for the euclidean norm.
 /// Undefined if the given vector is the nullvector.
 template<size_t D, typename T>
-constexpr auto normalized(const Vec<D, T>& a) {
+constexpr auto normalize(const Vec<D, T>& a) {
 	auto l = length(a);
-	return (T{1.0} / l) * a;
-}
-
-/// Normalizes the given vector in place. Note that this may
-/// not work out as expected if its value type does not have the needed
-/// precision (e.g. for an int vector).
-/// Undefined if the given vector is the nullvector.
-template<size_t D, typename T>
-constexpr void normalize(Vec<D, T>& a) {
-	auto l = length(a);
-	a *= T{1.0} / l;
+	return (std::remove_reference_t<T>{1.0} / l) * a;
 }
 
 /// Mirrors the given point on the given mirror.
@@ -192,50 +224,19 @@ template<typename T>
 
 // additional utility operators
 namespace vec {
-namespace operators {
-
-template<size_t D, typename F, typename T>
-constexpr auto operator*(const Vec<D, T>& a, const F& f)
-		-> Vec<D, decltype(a[0] * f)> {
-	auto ret = Vec<D, decltype(a[0] * f)> {};
-	for(auto i = 0u; i < D; ++i)
-		ret[i] = a[i] * f;
-	return ret;
-}
-
-template<size_t D, typename F, typename T>
-constexpr auto operator/(const Vec<D, T>& a, const F& f)
-		-> Vec<D, decltype(a[0] / f)> {
-	auto ret = Vec<D, decltype(a[0] / f)> {};
-	for(auto i = 0u; i < D; ++i)
-		ret[i] = a[i] / f;
-	return ret;
-}
-
-template<size_t D, typename F, typename T>
-constexpr auto operator/(const F& f, const Vec<D, T>& a)
-		-> Vec<D, decltype(f / a[0])> {
-	auto ret = Vec<D, decltype(f / a[0])> {};
-	for(auto i = 0u; i < D; ++i)
-		ret[i] = f / a[i];
-	return ret;
-}
-
-} // namespace operators
-
 namespace cw { // vec component-wise operations
 
 /// Returns a vector holding the component-wise maximum of the given vectors.
-template<size_t D, typename T>
-constexpr auto max(Vec<D, T> a, const Vec<D, T>& b) {
+template<size_t D, typename T, typename O>
+constexpr auto max(Vec<D, T> a, const Vec<D, O>& b) {
 	for(auto i = 0u; i < D; ++i)
 		if(b[i] > a[i])
 			a[i] = b[i];
 	return a;
 }
 
-template<size_t D, typename T>
-constexpr auto max(Vec<D, T> a, const T& b) {
+template<size_t D, typename T, typename O, typename = std::enable_if_t<std::is_scalar_v<O>>>
+constexpr auto max(Vec<D, T> a, const O& b) {
 	for(auto i = 0u; i < D; ++i)
 		if(b > a[i])
 			a[i] = b;
@@ -243,16 +244,16 @@ constexpr auto max(Vec<D, T> a, const T& b) {
 }
 
 /// Returns a vector holding the component-wise minimum of the given vectors.
-template<size_t D, typename T>
-constexpr auto min(Vec<D, T> a, const Vec<D, T>& b) {
+template<size_t D, typename T, typename O>
+constexpr auto min(Vec<D, T> a, const Vec<D, O>& b) {
 	for(auto i = 0u; i < D; ++i)
 		if(b[i] < a[i])
 			a[i] = b[i];
 	return a;
 }
 
-template<size_t D, typename T>
-constexpr auto min(Vec<D, T> a, const T& b) {
+template<size_t D, typename T, typename O, typename = std::enable_if_t<std::is_scalar_v<O>>>
+constexpr auto min(Vec<D, T> a, const O& b) {
 	for(auto i = 0u; i < D; ++i)
 		if(b < a[i])
 			a[i] = b;
@@ -294,6 +295,18 @@ constexpr Vec<D, T1>& operator/=(Vec<D, T1>& a, const Vec<D, T2>& b) {
 }
 
 template<size_t D, typename T1, typename T2>
+constexpr void operator*=(Vec<D, T1&> a, const Vec<D, T2>& b) {
+	for(size_t i = 0; i < D; ++i)
+		a[i] *= b[i];
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr void operator/=(Vec<D, T1&> a, const Vec<D, T2>& b) {
+	for(size_t i = 0; i < D; ++i)
+		a[i] /= b[i];
+}
+
+template<size_t D, typename T1, typename T2>
 constexpr auto operator*(const Vec<D, T1>& a, const Vec<D, T2>& b) {
 	return multiply(a, b);
 }
@@ -331,11 +344,210 @@ constexpr auto operator-(const Vec<D, T1>& a, const T2& b) {
 }
 
 template<size_t D, typename T1, typename T2>
+constexpr Vec<D, T1>& operator-=(Vec<D, T1>& a, const T2& b) {
+	for(size_t i = 0u; i < D; ++i) {
+		a[i] -= b;
+	}
+	return a;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr void operator-=(Vec<D, T1&> a, const T2& b) {
+	for(size_t i = 0u; i < D; ++i) {
+		a[i] -= b;
+	}
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, T1>& operator+=(Vec<D, T1>& a, const T2& b) {
+	for(size_t i = 0u; i < D; ++i) {
+		a[i] += b;
+	}
+	return a;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr void operator+=(Vec<D, T1&> a, const T2& b) {
+	for(size_t i = 0u; i < D; ++i) {
+		a[i] += b;
+	}
+}
+
+template<size_t D, typename T1, typename T2>
 constexpr auto operator-(const T2& a, const Vec<D, T1>& b) {
 	Vec<D, decltype(a - b[0])> res;
 	for(size_t i = 0u; i < D; ++i) {
 		res[i] = a - b[i];
 	}
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator&(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	using C = decltype(a[0] & b[0]);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] & b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator|(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	using C = decltype(a[0] | b[0]);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] | b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator<<(const T1& a, const Vec<D, T2>& b) {
+	using C = decltype(a << b[0]);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a << b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator<<(const Vec<D, T2>& a, const T1& b) {
+	using C = decltype(a[0] << b);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] << b;
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator<<(const Vec<D, T2>& a, const Vec<D, T1>& b) {
+	using C = decltype(a[0] << b[0]);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] << b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator>>(const T1& a, const Vec<D, T2>& b) {
+	using C = decltype(a >> b[0]);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a >> b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator>>(const Vec<D, T2>& a, const T1& b) {
+	using C = decltype(a[0] >> b);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] >> b;
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr auto operator>>(const Vec<D, T2>& a, const Vec<D, T1>& b) {
+	using C = decltype(a[0] >> b[0]);
+	Vec<D, C> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] >> b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator<(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] < b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator<=(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] <= b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator>(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] > b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator>=(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] >= b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator==(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] == b[i];
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator!=(const Vec<D, T1>& a, const Vec<D, T2>& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] != b[i];
+	return res;
+}
+
+// comparison with scalar
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator<(const Vec<D, T1>& a, const T2& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] < b;
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator<=(const Vec<D, T1>& a, const T2& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] <= b;
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator>(const Vec<D, T1>& a, const T2& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] > b;
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator>=(const Vec<D, T1>& a, const T2& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] >= b;
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator==(const Vec<D, T1>& a, const T2& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] == b;
+	return res;
+}
+
+template<size_t D, typename T1, typename T2>
+constexpr Vec<D, bool> operator!=(const Vec<D, T1>& a, const T2& b) {
+	Vec<D, bool> res;
+	for(size_t i = 0; i < D; ++i)
+		res[i] = a[i] != b;
 	return res;
 }
 
@@ -401,9 +613,10 @@ constexpr void clamp(Vec<D, T>& a, const Vec<D, T>& low, const Vec<D, T>& high) 
 
 #define NYTL_VEC_UTIL_FUNC(func) \
 	template<size_t D, typename T> \
-	constexpr auto func(Vec<D, T> vec) { \
-		ip::func(vec); \
-		return vec; \
+	constexpr auto func(const Vec<D, T>& vec) { \
+		auto c = Vec<D, std::remove_reference_t<T>>(vec); \
+		ip::func(c); \
+		return c; \
 	}
 
 NYTL_VEC_UTIL_FUNC(abs)
@@ -423,27 +636,31 @@ NYTL_VEC_UTIL_FUNC(ceil)
 #undef NYTL_VEC_UTIL_FUNC
 
 template<size_t D, typename T1, typename T2>
-constexpr auto pow(Vec<D, T1> a, T2 exp) {
-	ip::pow(a, exp);
-	return a;
+constexpr auto pow(const Vec<D, T1>& a, T2 exp) {
+	auto c = Vec<D, decltype(std::pow(a[0], exp))>(a);
+	ip::pow(c, exp);
+	return c;
 }
 
 template<size_t D, typename T1, typename T2>
-constexpr auto pow(Vec<D, T1> a, const Vec<D, T2>& exp) {
-	ip::pow(a, exp);
-	return a;
+constexpr auto pow(const Vec<D, T1>& a, const Vec<D, T2>& exp) {
+	auto c = Vec<D, decltype(std::pow(a[0], exp))>(a);
+	ip::pow(c, exp);
+	return c;
 }
 
 template<size_t D, typename T>
-constexpr auto clamp(Vec<D, T> a, T low, T high) {
-	ip::clamp(a, low, high);
-	return a;
+constexpr auto clamp(const Vec<D, T>& a, T low, T high) {
+	auto c = Vec<D, std::remove_reference_t<T>>(a);
+	ip::clamp(c, low, high);
+	return c;
 }
 
 template<size_t D, typename T>
-constexpr auto clamp(Vec<D, T> a, const Vec<D, T>& low, const Vec<D, T>& high) {
-	ip::clamp(a, low, high);
-	return a;
+constexpr auto clamp(const Vec<D, T>& a, const Vec<D, T>& low, const Vec<D, T>& high) {
+	auto c = Vec<D, std::remove_reference_t<T>>(a);
+	ip::clamp(c, low, high);
+	return c;
 }
 
 } // namespace cw
