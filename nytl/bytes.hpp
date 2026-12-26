@@ -15,6 +15,8 @@
 #include <cstring>
 #include <span>
 #include <bit>
+#include <string>
+#include <string_view>
 
 namespace nytl {
 
