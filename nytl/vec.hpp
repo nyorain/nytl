@@ -12,6 +12,7 @@
 // specializations
 #include <nytl/vec2.hpp> // nytl::Vec<2, T>
 #include <nytl/vec3.hpp> // nytl::Vec<3, T>
+#include <nytl/vec4.hpp> // nytl::Vec<4, T>
 
 #include <array> // std::array
 #include <algorithm> // std::min

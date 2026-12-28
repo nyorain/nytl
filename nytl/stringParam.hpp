@@ -9,6 +9,7 @@
 
 #include <string_view>
 #include <string>
+#include <format>
 
 namespace nytl {
 
@@ -34,5 +35,14 @@ using StringParam32 = BasicStringParam<char32_t>;
 using StringParam16 = BasicStringParam<char16_t>;
 
 } // namespace nytl
+
+template<typename Char>
+struct std::formatter<nytl::BasicStringParam<Char>> :
+		std::formatter<std::basic_string_view<Char>> {
+    auto format(const nytl::BasicStringParam<Char>& path, std::format_context& ctx) const {
+		return std::formatter<std::basic_string_view<Char>>{}.format(path, ctx);
+    }
+};
+
 
 #endif // header guard

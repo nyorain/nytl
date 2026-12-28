@@ -25,7 +25,6 @@ struct Vec<4, T> {
 	constexpr Vec() = default;
 	constexpr Vec(const T& all) : x(all), y(all), z(all), w(all) {}
 	constexpr Vec(const T& x_, const T& y_, const T& z_, const T& w_) : x(x_), y(y_), z(z_), w(w_) {}
-	// constexpr explicit Vec(const T& all) : x(all), y(all), z(all) {}
 
 	constexpr Vec(const Vec3<T>& v, const T& w_) : x(v.x), y(v.y), z(v.z), w(w_) {}
 	constexpr Vec(const T& x_, const Vec3<T>& v) : x(x_), y(v.x), z(v.y), w(v.z) {}

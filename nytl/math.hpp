@@ -39,6 +39,11 @@ constexpr auto mix(P x, P y, T a) {
 	return (1 - a) * x + a * y;
 }
 
+template<typename P, typename T>
+constexpr auto lerp(P x, P y, T a) {
+	return mix(x, y, a);
+}
+
 /// \brief Returns a smooth interpolation between 0 and 1 depending on value
 /// in the given range of [min, max]. Uses hermite interpolation.
 template<typename P>
